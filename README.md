@@ -10,29 +10,29 @@
 - `final_tickets_tenge_df.csv` — исторические курсы казахстанского тенге к рублю для конвертации валют.
 
 **Для получения аналогичных данных из БД нужно использовать SQL-запрос:**
-SELECT
-    p.user_id,
-    p.device_type_canonical,
-    p.order_id,
-    p.created_dt_msk as order_dt,
-    p.created_ts_msk as order_ts,
-    p.currency_code,
-    p.revenue,
-    p.tickets_count,
-    extract('DAYS' FROM p.created_dt_msk - lag(p.created_dt_msk, 1) OVER (PARTITION BY p.user_id ORDER BY p.created_dt_msk ASC)) as days_since_prev,
-    p.event_id,
-    e.event_name_code AS event_name,
-    e.event_type_main,
-    p.service_name,
-    r.region_name,
-    c.city_name
-FROM afisha.purchases p
-LEFT JOIN afisha.events e ON p.event_id = e.event_id
-LEFT JOIN afisha.city c ON e.city_id = c.city_id
-LEFT JOIN afisha.regions r ON c.region_id = r.region_id
-WHERE p.device_type_canonical IN ('mobile', 'desktop')
-	AND e.event_type_main <> 'фильм'
-ORDER BY p.user_id;
+SELECT  
+    p.user_id,  
+    p.device_type_canonical,  
+    p.order_id,  
+    p.created_dt_msk as order_dt,  
+    p.created_ts_msk as order_ts,  
+    p.currency_code,  
+    p.revenue,  
+    p.tickets_count,  
+    extract('DAYS' FROM p.created_dt_msk - lag(p.created_dt_msk, 1) OVER (PARTITION BY p.user_id ORDER BY p.created_dt_msk ASC)) as days_since_prev,  
+    p.event_id,  
+    e.event_name_code AS event_name,  
+    e.event_type_main,  
+    p.service_name,  
+    r.region_name,  
+    c.city_name  
+FROM afisha.purchases p  
+LEFT JOIN afisha.events e ON p.event_id = e.event_id  
+LEFT JOIN afisha.city c ON e.city_id = c.city_id  
+LEFT JOIN afisha.regions r ON c.region_id = r.region_id  
+WHERE p.device_type_canonical IN ('mobile', 'desktop')  
+	AND e.event_type_main <> 'фильм'  
+ORDER BY p.user_id;  
 
 **Предобработка включала:**
 - Фильтрацию по типу устройства (`mobile`, `desktop`) и исключение категории «фильм».
