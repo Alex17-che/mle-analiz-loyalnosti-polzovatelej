@@ -188,7 +188,7 @@ class DataProcessor:
         print(f'Чуть ниже связь с числом заказов у: {top_corr_feature_2} (phi_k = {top_corr_value_2:.2f})')
         print()
         print('ВЫВОДЫ:')
-        print(f'- Retention : {retention:.1f} % - высокая лояльность.')
+        print(f'- Retention : {retention:.1f} %.')
         print('- Распределение заказов скошено вправо.')
         print('- День недели и тип первого мероприятия слабо влияют на возврат.')
         print('- Мобильные устройства доминируют.')
