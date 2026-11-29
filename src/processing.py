@@ -83,17 +83,19 @@ class DataProcessor:
         print(f"Распределение первых мероприятий по сегментам (в %)")
         print(event_stat)
         print(f"Самая популярная категория первого мероприятия: {top_event}")
-        #return event_stat
+        return event_stat.sort_values(ascending=False)
     def device_calc(self, df_client_profile: pd.DataFrame):
         profile_device = (df_client_profile.groupby('first_device_type')['user_id'].agg('count')/df_client_profile.shape[0]*100).round(2)
         print('*******************************************')
         print('Распределение устройств, с которых совершен 1-ый заказ по сегментам (в %)')
         print(profile_device)
+        return profile_device.sort_values(ascending=False)
     def region_calc(self, df_client_profile: pd.DataFrame):
         profile_region = (df_client_profile.groupby('first_region')['user_id'].agg('count')/df_client_profile.shape[0]*100).round(2).sort_values(ascending=False).head(10)
         print('*******************************************')
         print('Регионы, в которых совершен 1-ый заказ (доля в % от общего колитчества пользователей). Топ 10')
         print(profile_region)
+        return profile_region
     def two_and_more_event(self, df_client_profile: pd.DataFrame):
         is_two_event = df_client_profile.groupby('first_event').agg(is_two_count=('is_two', 'sum'),
                                                                total_count=('is_two', 'count'))
@@ -146,6 +148,7 @@ class DataProcessor:
         print('*******************************************') 
         print('Анализ зависимостей total_orders через phik без изменений предыдущих данных')
         print(target_corr)
+        return corr_matrix
     def phik_corr_segment(self, df_client_profile: pd.DataFrame):
         df_client_profile['total_orders_segment'] = df_client_profile.apply(total_orders_segm, axis=1)
         interval_columns = ['total_orders_segment', 'avg_revenue_rub', 'avg_days_between_orders']
@@ -154,31 +157,46 @@ class DataProcessor:
         print('*******************************************') 
         print('Анализ зависимостей total_orders через phik с разбивкой total_orders на сегменты (1 заказ, 2 заказа, 3 или 4 заказа, более 4 заказов)')
         print(target_corr)
-    def final_conclusions(self):
-        print('*******************************************') 
-        print('Подготовка данных:')
-        print('Для анализа использовались заказы сервиса Яндекс Афиши. После фильтрации (только mobile/desktop, исключены фильмы) данне были агрегированы в 21 483 записи уникальных пользователей. Тенге пересчитаны в рубли по историческому курсу на дату заказа (поле revenue_rub), выбросы в выручке ограничены 99 процентилем, убраны отрицательные и нулевые суммы. Удалено 44 неявных дубликата. Из заказов рассчитаны агрегаты: total_orders, avg_revenue_rub, avg_days_between_orders, дата и день недели первого заказа, тип первого мероприятия.')
-        print('-------------------------------------------') 
-        print('Основные итоги:')
-        print('               ')
-        print('Наблюдения:')
-        print('1. Доля клиентов с повторным заказом — около 60%.')
-        print('2. Распределение числа заказов скошено вправо: медиана 2, есть клиенты с десятками и сотнями заказов.')
-        print('3. Доля вернувшихся по дням недели первого заказа различается незначительно (около 60%).')
-        print('4. Доля вернувшихся по типам первого мероприятия близка (около 60%)')
-        print('5. phi_k показывает возможную зависимость числа заказов с avg_days_between_orders, avg_revenue_rub и признаком возврата. Требуется проверка гипотез.')
-        print('6. Мобильные устройства - это около 80% заказов; доля возврата по устройствам различается незначительно.')
-        print('7. География сконцентрирована: несколько регионов дают основную массу заказов, в малых регионах выборка мала.')
-        print('8. У клиентов с одной покупкой средняя выручка за заказ ниже, чем у клиентов с 2 и более заказами.')
-        print('               ')
-        print('Предложения:')
-        print('1. Быстрый повторный заказ может быть маркером лояльности, требуется проверка.')
-        print('2. Персональная подборка после первой покупки может повысить возврат, требуется проверка.')
-        print('3. Учёт дня недели в акциях, вероятно, не даст эффекта, можно проверить экспериментально.')
-        print('               ')
-        print('Рекомендации заказчику:')
-        print('1. Фокус на клиентах с одной покупкой: можно протестировать персональную подборку по типу первого мероприятия и региону.')
-        print('2. Театр и концерты - это категории с чуть более высокой долей возврата, можно рассмотреть как приоритет для удержания.')
-        print('3. Большинство заказов с мобильных устройств, нужно поддерживать и развивать.')
-        print('4. День недели: по наблюдаемым данным различий в возврате почти нет, учитывать в акциях, вероятно, нецелесообразно.')
-        print('5. Пересчёт на большей выборке (например, за год) для устойчивых выводов по малым регионам и сегментам.')
+    def final_conclusions(self, df_client_profile, event_stat, device_stat, region_stat, corr):
+        n_users = len(df_client_profile)
+        retention = df_client_profile['is_two'].mean() * 100
+        median_orders = df_client_profile['total_orders'].median()
+        top_event = event_stat.index[0]
+        top_event_share = event_stat.iloc[0]
+        top_device = device_stat.index[0]
+        top_device_share = device_stat.iloc[0]
+        top_region = region_stat.index[0]
+        top_region_share = region_stat.iloc[0]
+
+        target = 'total_orders'   # подставьте своё
+        corr_col = corr[target].drop(target, errors='ignore').sort_values(ascending=False)
+        top_corr_feature = corr_col.index[0]
+        top_corr_feature_2 = corr_col.index[1]
+        top_corr_value = corr_col.iloc[0]
+        top_corr_value_2 = corr_col.iloc[1]
+
+        print('===========================================')
+        print('ИТОГОВЫЙ ОТЧЁТ')
+        print('===========================================')
+        print(f'Пользователей в выборке: {n_users:,}')
+        print(f'Доля вернувшихся (Retention): {retention:.1f}%')
+        print(f'Медианное число заказов: {median_orders}')
+        print(f'Самое популярное первое мероприятие: {top_event} ({top_event_share:.1f}%)')
+        print(f'Самое популярное устройство: {top_device} ({top_device_share:.1f}%)')
+        print(f'Регион-лидер: {top_region} ({top_region_share:.1f}%)')
+        print(f'Сильнейшая связь с числом заказов: {top_corr_feature} (phi_k = {top_corr_value:.2f})')
+        print(f'Чуть ниже связь с числом заказов у: {top_corr_feature_2} (phi_k = {top_corr_value_2:.2f})')
+        print()
+        print('ВЫВОДЫ:')
+        print('- Retention ~60% - высокая лояльность.')
+        print('- Распределение заказов скошено вправо.')
+        print('- День недели и тип первого мероприятия слабо влияют на возврат.')
+        print('- Мобильные устройства доминируют.')
+        print('- География сконцентрирована в нескольких регионах.')
+        print()
+        print('РЕКОМЕНДАЦИИ:')
+        print('- Фокус на клиентах с одной покупкой: персональные подборки.')
+        print('- Театр и концерты - приоритет для удержания.')
+        print('- Развивать мобильный опыт.')
+        print('- День недели не учитывать в акциях.')
+        print('- Пересчитать на большей выборке.')
